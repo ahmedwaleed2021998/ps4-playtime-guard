@@ -1,0 +1,35 @@
+[
+  {
+    "name": "toolchain-llvm-18-0.5.4.tar.gz",
+    "url": "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz",
+    "sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526",
+    "kind": "build-input"
+  },
+  {
+    "name": "openorbis-llvm-v1.2.tar.gz",
+    "url": "https://github.com/OpenOrbis/llvm-project/releases/download/v1.2/libcxx-full.tar.gz",
+    "sha256": "7cf326057d9e9811c26f932605295b9d4ab49b9b0ffa0b7e354e3621a44e00e9",
+    "kind": "build-input"
+  },
+  {
+    "name": "openorbis-llvm-source-83e2569.tar.gz",
+    "url": "https://codeload.github.com/OpenOrbis/llvm-project/tar.gz/83e2569f0c062d980ae142d8dc583f6b8733be35",
+    "sha256": "f679b11529c5f0fdf99db792006210b15b68a1625a8caaef8d60c950649b742f",
+    "kind": "source",
+    "commit": "83e2569f0c062d980ae142d8dc583f6b8733be35"
+  },
+  {
+    "name": "openorbis-source-6929baf.tar.gz",
+    "url": "https://codeload.github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/tar.gz/6929bafac0b565692ed61e66032a79185ee9cf65",
+    "sha256": "a942004c58328a5a062be9b910d35b3784e30e52509616e8896eabb8fecae3eb",
+    "kind": "source",
+    "commit": "6929bafac0b565692ed61e66032a79185ee9cf65"
+  },
+  {
+    "name": "openorbis-musl-source-779f951.tar.gz",
+    "url": "https://codeload.github.com/OpenOrbis/musl/tar.gz/779f95174b44d39e6a8a788b36289cf4768944a9",
+    "sha256": "cc9763ca78ff47cc0095e06522b581777b183d9138bc9080b530db3ca5e03093",
+    "kind": "source",
+    "commit": "779f95174b44d39e6a8a788b36289cf4768944a9"
+  }
+]

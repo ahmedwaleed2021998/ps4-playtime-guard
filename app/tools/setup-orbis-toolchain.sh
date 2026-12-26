@@ -27,7 +27,7 @@ fself_commit="f2da6229684ce320f673c06fceac9c218f621788"
 gp4_commit="bf8e66e9e9bdd92e41e1697893bc8098a151fa24"
 readoelf_commit="9e45cd0c36b00e4468b59f386b9d594bb6617d23"
 
-for command in wget tar sha256sum; do
+for command in curl tar sha256sum; do
     command -v "$command" >/dev/null || {
         echo "missing required command: $command" >&2
         exit 2
@@ -45,7 +45,7 @@ fetch() {
     # Try each source: a mirror that answers with something else (a block
     # page, a truncated file) is skipped, not trusted.
     for url in "$@"; do
-        if wget -q "$url" -O "$archive.download" &&
+        if curl -fsSL "$url" -o "$archive.download" &&
             printf '%s  %s\n' "$hash" "$archive.download" | sha256sum --check --strict >/dev/null 2>&1; then
             mv "$archive.download" "$archive"
             return 0
@@ -110,6 +110,7 @@ build_go_tool() {
     local flags=()
     [[ -z $modfile ]] || flags+=(-modfile="$modfile")
     (cd "$src/$build_dir" &&
+        GOCACHE="$gobuild/.gocache" GOPATH="$gobuild/.gopath" \
         go build "${flags[@]}" -o "$binary" .) >"$gobuild/$name.build.log" 2>&1 || {
         echo "go build failed for $name (see $gobuild/$name.build.log)" >&2
         exit 2

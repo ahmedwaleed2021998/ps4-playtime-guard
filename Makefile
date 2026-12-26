@@ -46,7 +46,7 @@ docker-images:
 	docker build -t $(APP_BUILD_IMAGE) -f docker/Dockerfile.app-build docker
 
 bootstrap-deps:
-	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) bash -c 'bash tools/setup-orbis-toolchain.sh && bash tools/setup-test-dependencies.sh'
+	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g -e HOME=/tmp -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) bash -c 'bash tools/setup-orbis-toolchain.sh && bash tools/setup-test-dependencies.sh'
 
 payload:
 	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -v "$(CURDIR):/work" -w /work $(PS4_SDK_IMAGE) payload-ps4
@@ -75,14 +75,14 @@ build/playtime_guard.elf: $(SERVICE_PS4_SOURCES) service/embed_images.c \
 	@bytes=$$(wc -c < $@); test "$$bytes" -le 4194304 || { echo "$@ too large: $$bytes"; exit 1; }
 
 pkg: payload
-	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -v "$(CURDIR):/work" -w /work/app -e BUILD_JOBS=2 $(APP_BUILD_IMAGE) make pkg
+	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -e HOME=/tmp -v "$(CURDIR):/work" -w /work/app -e BUILD_JOBS=2 $(APP_BUILD_IMAGE) make pkg
 	cp -f app/dist/UP9000-PTGD00001_00-PLAYTIMEGUARD001.pkg build/PlaytimeGuard-PS4.pkg
 
 app-test:
-	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) make test
+	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -e HOME=/tmp -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) make test
 
 preview:
-	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) make preview
+	docker run --rm --user $(UID_GID) --cpus 2 --memory 6g --network none -e HOME=/tmp -v "$(CURDIR):/work" -w /work/app $(APP_BUILD_IMAGE) make preview
 
 test: test-service app-test
 

@@ -1,0 +1,157 @@
+name: Build & Release PS4 PKG
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update (defaults to v<app_version> from app/src/main.cpp)'
+        required: false
+        default: ''
+      publish_release:
+        description: 'Upload/replace PKG on the GitHub Release'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) }}
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and release metadata
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+
+          main_cpp = open("app/src/main.cpp", encoding="utf-8").read()
+          m = re.search(r'ctx\.app_version\s*=\s*"([^"]+)"', main_cpp)
+          assert m, "Could not find ctx.app_version in app/src/main.cpp"
+          ver = m.group(1)
+
+          param = json.load(open("app/sce_sys/param.json", encoding="utf-8"))
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          input_tag = os.environ.get("INPUT_TAG", "").strip()
+          publish_input = os.environ.get("INPUT_PUBLISH", "true").lower() == "true"
+
+          publish = (ref_type == "tag" and ref_name.startswith("v")) or (
+              event_name == "workflow_dispatch" and publish_input
+          )
+
+          if input_tag:
+              tag = input_tag
+          elif ref_type == "tag" and ref_name.startswith("v"):
+              tag = ref_name
+          else:
+              tag = f"v{ver}"
+
+          if publish:
+              assert tag == f"v{ver}", f"Release tag {tag} does not match app/src/main.cpp version v{ver}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={ver}\n")
+              out.write(f"tag={tag}\n")
+              out.write(f"content_id={param['contentId']}\n")
+              out.write(f"publish={'true' if publish else 'false'}\n")
+
+          print(f"Playtime Guard v{ver} (tag={tag}, content_id={param['contentId']}, publish={publish})")
+          PY
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PUBLISH: ${{ inputs.publish_release }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build PS4 payload SDK image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/Dockerfile.payload-sdk
+          tags: ps4-payload-sdk:latest
+          load: true
+          cache-from: type=gha,scope=ps4-payload-sdk
+          cache-to: type=gha,mode=max,scope=ps4-payload-sdk
+
+      - name: Build PS4 TV app builder image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/Dockerfile.app-build
+          tags: ps4-app-build:latest
+          load: true
+          cache-from: type=gha,scope=ps4-app-build
+          cache-to: type=gha,mode=max,scope=ps4-app-build
+
+      - name: Cache OpenOrbis runtime and test dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.deps
+            build/upstream
+          key: ps4-deps-${{ runner.os }}-${{ hashFiles('docker/Dockerfile.app-build', 'app/tools/setup-orbis-toolchain.sh', 'app/tools/setup-orbis-runtime.py', 'app/tools/setup-test-dependencies.sh', 'app/tooling/orbis-runtime-lock.json', 'app/tooling/orbis-imports.json', 'tools/release-sources.json') }}
+
+      - name: Bootstrap OpenOrbis toolchain and test dependencies
+        run: make bootstrap-deps
+
+      - name: Run service and TV app test suites
+        run: make test
+
+      - name: Build PS4 payload and PKG
+        run: make pkg
+
+      - name: Stage PKG and checksums
+        run: |
+          mkdir -p release-out
+          cp -f build/PlaytimeGuard-PS4.pkg release-out/PlaytimeGuard-PS4.pkg
+          (cd release-out && sha256sum PlaytimeGuard-PS4.pkg > SHA256SUMS.txt)
+          ls -lh release-out/
+          cat release-out/SHA256SUMS.txt
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlaytimeGuard-PS4-${{ steps.meta.outputs.tag }}
+          path: |
+            release-out/PlaytimeGuard-PS4.pkg
+            release-out/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish or replace PKG on GitHub Release
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Replacing release assets on existing release $TAG"
+            gh release upload "$TAG" \
+              release-out/PlaytimeGuard-PS4.pkg \
+              release-out/SHA256SUMS.txt \
+              --clobber
+          else
+            echo "Creating new GitHub Release $TAG"
+            gh release create "$TAG" \
+              release-out/PlaytimeGuard-PS4.pkg \
+              release-out/SHA256SUMS.txt \
+              --title "Playtime Guard ${TAG}" \
+              --generate-notes \
+              --latest
+          fi
