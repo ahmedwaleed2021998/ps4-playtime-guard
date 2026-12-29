@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PGUARD_VERSION "1.1.0"
+#define PGUARD_VERSION "1.1.1"
 #define PGUARD_PORT 34288
 #define PGUARD_TV_TITLE_ID "PTGD00001"
 #define PGUARD_DEFAULT_STATE_DIR "/data/playtime-guard"

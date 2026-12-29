@@ -165,7 +165,7 @@ int main(int argc, char **argv)
     pguard::ModelView idle;
     idle.link = pguard::LinkState::online;
     idle.status.online = true;
-    idle.status.version = "1.1.0";
+    idle.status.version = "1.1.1";
     idle.status.state = "idle";
     idle.status.default_minutes = 60;
     idle.status.default_mode = "in_game";
@@ -186,7 +186,7 @@ int main(int argc, char **argv)
     pguard::ModelView warn5;
     warn5.link = pguard::LinkState::online;
     warn5.status.online = true;
-    warn5.status.version = "1.1.0";
+    warn5.status.version = "1.1.1";
     warn5.status.state = "running";
     warn5.status.mode = "in_game";
     warn5.status.scope = "daily";

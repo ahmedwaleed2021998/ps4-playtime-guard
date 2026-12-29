@@ -119,7 +119,7 @@ int main()
     model.start();
 
     pguard::AppContext ctx{fonts, model};
-    ctx.app_version = "1.1.0";
+    ctx.app_version = "1.1.1";
     ctx.swap_confirm = input_cfg.swap_confirm;
     ctx.close_app = [] { hui::sys::quit(); };
 

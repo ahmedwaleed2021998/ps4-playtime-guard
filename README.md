@@ -2,7 +2,7 @@
 
 A native PS4 TV application (`.pkg`, Title ID `PTGD00001`) and lightweight background daemon (`.elf`) that enforces playtime limits on GoldHEN PS4 consoles. Set a timer from your couch, get system toast warnings over running games, and automatically close the game and power off or suspend the console when time expires.
 
-> Tested on **PS4 Firmware 12.02** with GoldHEN.
+> Tested on **PS4 Firmware 12.02** with GoldHEN. Background payloads are built against `ps4-payload-sdk` with firmware **14.00 / 14.02 / 14.04** offsets (on 14.00 use GoldHEN 2.4b18.13+ with **Server Settings -> Enable PayLoader Server** on port `9090`).
 
 ![Playtime Guard — Playtime Limit Setup](docs/screenshots/01_idle_setup.png)
 
